@@ -21,7 +21,7 @@
   --font-serif: "Lora", Georgia, "Times New Roman", serif;
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
 
-  --container: 1080px;
+  --container: 1040px;
   --measure: 680px;
   --radius-xs: 3px;
   --radius-sm: 6px;
@@ -203,18 +203,18 @@ button {
 /* Nội dung chính */
 .main-content {
   flex: 1;
-  padding: 34px 0 64px;
+  padding: 28px 0 56px;
   outline: none;
 }
 
 /* Khu mở đầu trang chủ */
 .hero {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: 44px;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 48px;
   align-items: center;
-  padding: 12px 0 42px;
-  margin-bottom: 36px;
+  padding: 18px 0 38px;
+  margin-bottom: 34px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -270,17 +270,18 @@ button {
 
 .hero-media {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
+  padding-right: 6px;
 }
 
 .photo-print {
   position: relative;
   width: 100%;
-  max-width: 440px;
-  padding: 12px 12px 36px;
+  max-width: 416px;
+  padding: 11px 11px 28px;
   background-color: var(--photo-frame);
   border: 1px solid var(--line);
-  transform: rotate(-1.2deg);
+  transform: rotate(-1deg);
 }
 
 .photo-print::before {
@@ -323,8 +324,8 @@ button {
 /* Lưới nội dung chính + góc ghi chú bên phải */
 .content-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 290px;
-  gap: 50px;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 44px;
   align-items: start;
 }
 
@@ -534,7 +535,7 @@ button {
   background-color: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius-xs);
-  padding: 24px 22px 22px;
+  padding: 22px 22px 20px;
 }
 
 .memo-card::before {
@@ -548,19 +549,20 @@ button {
 }
 
 .memo-card h2 {
-  margin: 0 0 12px;
+  margin: 0 0 11px;
   font-family: var(--font-serif);
-  font-size: 1.18rem;
+  font-size: 1.15rem;
   font-weight: 500;
   color: var(--ink);
 }
 
 .memo-card p {
-  margin: 0 0 12px;
+  margin: 0 0 11px;
   font-family: var(--font-serif);
-  font-size: 0.92rem;
-  line-height: 1.78;
+  font-size: 0.91rem;
+  line-height: 1.72;
   color: var(--ink-muted);
+  text-wrap: pretty;
 }
 
 .memo-card p:last-of-type {
@@ -568,7 +570,7 @@ button {
 }
 
 .signature {
-  margin-top: 16px;
+  margin-top: 14px;
   font-family: var(--font-serif);
   font-style: italic;
   font-size: 1.05rem;
@@ -619,14 +621,30 @@ button {
 
 /* Trạng thái trống */
 .empty-state {
-  padding: 40px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 280px;
+  padding: 56px 28px;
   text-align: center;
   color: var(--ink-muted);
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 1rem;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  font-size: 0.98rem;
+  line-height: 1.7;
+  background-color: var(--paper);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-xs);
+}
+
+.empty-mark {
+  font-style: normal;
+  font-size: 1.45rem;
+  line-height: 1;
+  color: var(--accent);
+  opacity: 0.65;
 }
 
 .empty-state a {
@@ -1299,6 +1317,11 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
     gap: 32px;
     padding-bottom: 34px;
+  }
+
+  .hero-media {
+    justify-content: center;
+    padding-right: 0;
   }
 
   .photo-print {

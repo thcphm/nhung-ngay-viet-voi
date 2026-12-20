@@ -358,7 +358,9 @@
 
     const listHtml = filtered.length
       ? '<ul class="post-list">' + filtered.map(buildPostRow).join("") + "</ul>"
-      : '<div class="empty-state">' + emptyMessage + "</div>";
+      : '<div class="empty-state"><span class="empty-mark" aria-hidden="true">❧</span><span>' +
+        emptyMessage +
+        "</span></div>";
 
     const heroHtml = showHero
       ? '<section class="hero">' +
