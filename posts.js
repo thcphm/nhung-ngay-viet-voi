@@ -22,6 +22,8 @@ window.DEFAULT_TOPICS = ["Thơ", "Tản văn", "Ghi chép"];
 //   date: "2026-12-20",
 //   topic: "Tản văn", // Thơ | Tản văn | Ghi chép
 //   status: "published",
+//   imageUrl: "", // Link ảnh hoặc đường dẫn file trong thư mục images/ (ví dụ: "images/ten-anh.jpg")
+//   imageCaption: "", // Chú thích nhỏ dưới ảnh (không bắt buộc)
 //   content: `Đoạn 1...
 //
 // Đoạn 2...`,

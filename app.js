@@ -565,6 +565,20 @@
     const newerPost = idx > 0 ? posts[idx - 1] : null;
     const olderPost = idx < posts.length - 1 ? posts[idx + 1] : null;
     const isPoem = post.topic === "Thơ";
+    const imageUrl = post.imageUrl ? post.imageUrl.trim() : "";
+    const imageCaption = post.imageCaption ? post.imageCaption.trim() : "";
+    const illustrationHtml = imageUrl
+      ? '<figure class="article-illustration">' +
+        '<img src="' +
+        escapeHtml(imageUrl) +
+        '" alt="' +
+        escapeHtml(imageCaption || post.title) +
+        '" loading="lazy">' +
+        (imageCaption
+          ? "<figcaption>" + escapeHtml(imageCaption) + "</figcaption>"
+          : "") +
+        "</figure>"
+      : "";
 
     let neighborsHtml = "";
     if (newerPost || olderPost) {
@@ -615,6 +629,7 @@
       escapeHtml(post.title) +
       "</h1>" +
       "</header>" +
+      illustrationHtml +
       '<div class="article-content' +
       (isPoem ? " is-poem" : "") +
       '">' +
