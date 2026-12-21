@@ -2,6 +2,7 @@
   const STORAGE_THEME = "nhung_ngay_viet_voi_theme_v2";
   const STORAGE_READER_NAME = "nhung_ngay_viet_voi_reader_name_v1";
   const STORAGE_REACTED = "nhung_ngay_viet_voi_reacted_v1";
+  const SESSION_VIEWED = "nhung_ngay_viet_voi_viewed_v1";
 
   const HERO_IMAGE_URL =
     "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=85";
@@ -1017,6 +1018,219 @@
       "</div>";
 
     initInteractions(post.id);
+    recordPostView(post.id);
+  }
+
+  async function recordPostView(postId) {
+    const cfg = getSupabaseConfig();
+    if (!cfg || !postId) return;
+    let viewed = {};
+    try {
+      const raw = sessionStorage.getItem(SESSION_VIEWED);
+      viewed = raw ? JSON.parse(raw) : {};
+    } catch (_) {}
+    if (viewed[postId]) return;
+    try {
+      await supaFetch("/rest/v1/rpc/increment_view", {
+        method: "POST",
+        body: JSON.stringify({ p_post_id: postId })
+      });
+      viewed[postId] = true;
+      try {
+        sessionStorage.setItem(SESSION_VIEWED, JSON.stringify(viewed));
+      } catch (_) {}
+    } catch (_) {}
+  }
+
+  async function renderStats() {
+    updateActiveNav("");
+    const posts = sortPosts(loadPosts());
+    const cfg = getSupabaseConfig();
+
+    appEl.innerHTML =
+      '<div class="stats-wrap">' +
+      '<div class="section-head">' +
+      '<h1 class="section-title">Thống kê blog</h1>' +
+      '<span class="section-count">Đường dẫn riêng</span>' +
+      "</div>" +
+      '<p class="stats-note">Trang này không gắn trên thanh điều hướng công khai. Bạn lưu dấu trang để tiện xem lại.</p>' +
+      '<div id="stats-content"><div class="comment-status">Đang tải số liệu từ Supabase...</div></div>' +
+      "</div>";
+
+    const box = document.getElementById("stats-content");
+    if (!cfg) {
+      box.innerHTML =
+        '<div class="comment-status">Chưa kết nối Supabase trong <code>config.js</code>.</div>';
+      return;
+    }
+
+    let viewMap = {};
+    let reactionByPost = {};
+    let commentByPost = {};
+    let recentComments = [];
+    let viewsUnavailable = false;
+
+    try {
+      const [vRes, rRes, cRes] = await Promise.all([
+        supaFetch("/rest/v1/post_views?select=post_id,views").catch(() => {
+          viewsUnavailable = true;
+          return [];
+        }),
+        supaFetch("/rest/v1/post_reactions?select=post_id,reaction,count"),
+        supaFetch(
+          "/rest/v1/post_comments?select=id,post_id,author_name,body,created_at&order=created_at.desc"
+        )
+      ]);
+
+      if (Array.isArray(vRes)) {
+        vRes.forEach((row) => {
+          viewMap[row.post_id] = Number(row.views) || 0;
+        });
+      }
+      if (Array.isArray(rRes)) {
+        rRes.forEach((row) => {
+          reactionByPost[row.post_id] =
+            (reactionByPost[row.post_id] || 0) + (Number(row.count) || 0);
+        });
+      }
+      if (Array.isArray(cRes)) {
+        recentComments = cRes.slice(0, 10);
+        cRes.forEach((row) => {
+          commentByPost[row.post_id] = (commentByPost[row.post_id] || 0) + 1;
+        });
+      }
+    } catch (_) {
+      box.innerHTML =
+        '<div class="comment-status">Chưa tải được dữ liệu lúc này. Bạn thử tải lại trang nhé.</div>';
+      return;
+    }
+
+    const postMap = {};
+    posts.forEach((p) => {
+      postMap[p.id] = p;
+    });
+
+    const rows = posts
+      .map((p) => ({
+        id: p.id,
+        title: p.title,
+        topic: p.topic || "Ghi chép",
+        date: p.date || "",
+        views: viewMap[p.id] || 0,
+        reactions: reactionByPost[p.id] || 0,
+        comments: commentByPost[p.id] || 0
+      }))
+      .sort((a, b) => b.views - a.views || b.reactions - a.reactions);
+
+    const totalViews = rows.reduce((sum, r) => sum + r.views, 0);
+    const totalReactions = rows.reduce((sum, r) => sum + r.reactions, 0);
+    const totalComments = rows.reduce((sum, r) => sum + r.comments, 0);
+    const maxViews = rows.reduce((m, r) => Math.max(m, r.views), 1);
+    const topPost = rows.length ? rows[0] : null;
+
+    const viewsNotice = viewsUnavailable
+      ? '<div class="comment-status">Chưa có bảng <code>post_views</code> trên Supabase. Bạn chạy file <code>supabase-views-setup.sql</code> trong SQL Editor để bắt đầu đếm lượt xem.</div>'
+      : "";
+
+    const topHtml = topPost
+      ? '<div class="stats-top-post">Bài được xem nhiều nhất: <strong>' +
+        escapeHtml(topPost.title) +
+        "</strong> (" +
+        topPost.views +
+        " lượt xem, " +
+        topPost.reactions +
+        " cảm xúc, " +
+        topPost.comments +
+        " bình luận)</div>"
+      : "";
+
+    const rankingHtml = rows.length
+      ? '<ul class="stats-table">' +
+        rows
+          .map((r) => {
+            const pct = r.views > 0 ? Math.max(4, Math.round((r.views / maxViews) * 100)) : 0;
+            return (
+              '<li class="stats-row">' +
+              '<div class="stats-row-top">' +
+              '<a class="stats-post-link" href="#/bai/' +
+              encodeURIComponent(r.id) +
+              '">' +
+              escapeHtml(r.title) +
+              "</a>" +
+              '<div class="stats-row-nums">' +
+              "<span><strong>" +
+              r.views +
+              "</strong> lượt xem</span>" +
+              "<span>" +
+              r.reactions +
+              " cảm xúc</span>" +
+              "<span>" +
+              r.comments +
+              " bình luận</span>" +
+              "</div>" +
+              "</div>" +
+              '<div class="stats-bar-track"><div class="stats-bar-fill" style="width:' +
+              pct +
+              '%"></div></div>' +
+              "</li>"
+            );
+          })
+          .join("") +
+        "</ul>"
+      : '<p class="comment-empty">Chưa có bài viết nào được đăng.</p>';
+
+    const recentCommentsHtml = recentComments.length
+      ? '<ul class="stats-table">' +
+        recentComments
+          .map((c) => {
+            const postTitle = postMap[c.post_id] ? postMap[c.post_id].title : c.post_id;
+            return (
+              '<li class="stats-comment-item">' +
+              '<div class="stats-comment-meta">' +
+              "<strong>" +
+              escapeHtml(c.author_name) +
+              "</strong>" +
+              '<span>ở bài <a class="text-btn" href="#/bai/' +
+              encodeURIComponent(c.post_id) +
+              '">' +
+              escapeHtml(postTitle) +
+              "</a></span>" +
+              "<span>" +
+              escapeHtml(formatCommentTime(c.created_at)) +
+              "</span>" +
+              "</div>" +
+              '<p class="stats-comment-body">' +
+              escapeHtml(c.body) +
+              "</p>" +
+              "</li>"
+            );
+          })
+          .join("") +
+        "</ul>"
+      : '<p class="comment-empty">Chưa có bình luận nào.</p>';
+
+    box.innerHTML =
+      viewsNotice +
+      '<div class="stats-summary">' +
+      '<div class="stats-box"><div class="stats-box-label">Tổng lượt xem</div><div class="stats-box-value">' +
+      totalViews +
+      "</div></div>" +
+      '<div class="stats-box"><div class="stats-box-label">Tổng cảm xúc</div><div class="stats-box-value">' +
+      totalReactions +
+      "</div></div>" +
+      '<div class="stats-box"><div class="stats-box-label">Tổng bình luận</div><div class="stats-box-value">' +
+      totalComments +
+      "</div></div>" +
+      "</div>" +
+      topHtml +
+      '<section class="stats-panel">' +
+      "<h2>Xếp hạng bài viết theo lượt xem</h2>" +
+      rankingHtml +
+      "</section>" +
+      '<section class="stats-panel">' +
+      "<h2>Bình luận mới nhất</h2>" +
+      recentCommentsHtml +
+      "</section>";
   }
 
   function renderAbout() {
@@ -1047,6 +1261,8 @@
       renderArchive();
     } else if (hash === "#/doi-dong") {
       renderAbout();
+    } else if (hash === "#/thong-ke") {
+      renderStats();
     } else {
       activeTopic = "Tất cả";
       renderHome({ hideHero: false });
