@@ -1,8 +1,16 @@
 (function () {
   const STORAGE_THEME = "nhung_ngay_viet_voi_theme_v2";
+  const STORAGE_READER_NAME = "nhung_ngay_viet_voi_reader_name_v1";
+  const STORAGE_REACTED = "nhung_ngay_viet_voi_reacted_v1";
 
   const HERO_IMAGE_URL =
     "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=85";
+
+  const REACTIONS = [
+    { key: "thuong", icon: "♥", label: "Thương" },
+    { key: "dong-cam", icon: "✿", label: "Đồng cảm" },
+    { key: "cham", icon: "✧", label: "Chạm" }
+  ];
 
   const appEl = document.getElementById("app");
   const titleText = document.getElementById("site-title-text");
@@ -14,6 +22,160 @@
   let activeTopic = "Tất cả";
   let searchQuery = "";
   let selectedArchiveYear = "Tất cả";
+  let toastTimer = null;
+
+  // Tạo toast và modal nhập tên hiển thị một lần dùng chung
+  const toastEl = document.createElement("div");
+  toastEl.className = "toast";
+  toastEl.setAttribute("role", "status");
+  toastEl.setAttribute("aria-live", "polite");
+  toastEl.hidden = true;
+  document.body.appendChild(toastEl);
+
+  const modalBackdrop = document.createElement("div");
+  modalBackdrop.className = "modal-backdrop";
+  modalBackdrop.hidden = true;
+  modalBackdrop.innerHTML =
+    '<div class="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">' +
+    '<h3 id="name-modal-title">Bạn muốn hiển thị với tên gì?</h3>' +
+    "<p>Không cần tạo tài khoản. Tên này sẽ hiện cạnh bình luận của bạn.</p>" +
+    '<form class="name-modal-form" id="name-modal-form">' +
+    '<input type="text" id="reader-name-input" class="field-input" maxlength="40" placeholder="Ví dụ: An, Minh, Một người qua đường..." required>' +
+    '<div class="name-modal-actions">' +
+    '<button type="button" class="btn-secondary" id="name-modal-cancel">Để sau</button>' +
+    '<button type="submit" class="btn-primary" id="name-modal-submit">Đăng bình luận</button>' +
+    "</div>" +
+    "</form>" +
+    "</div>";
+  document.body.appendChild(modalBackdrop);
+
+  const nameModalForm = document.getElementById("name-modal-form");
+  const readerNameInput = document.getElementById("reader-name-input");
+  const nameModalCancel = document.getElementById("name-modal-cancel");
+  const nameModalSubmit = document.getElementById("name-modal-submit");
+  let pendingCommentHandler = null;
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2600);
+  }
+
+  function getSavedReaderName() {
+    try {
+      return localStorage.getItem(STORAGE_READER_NAME) || "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function setSavedReaderName(name) {
+    try {
+      localStorage.setItem(STORAGE_READER_NAME, name);
+    } catch (_) {}
+  }
+
+  function getReactedMap() {
+    try {
+      const raw = localStorage.getItem(STORAGE_REACTED);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function hasReacted(postId, key) {
+    const map = getReactedMap();
+    return Boolean(map[postId] && map[postId][key]);
+  }
+
+  function setReacted(postId, key, active) {
+    const map = getReactedMap();
+    if (!map[postId]) map[postId] = {};
+    if (active) {
+      map[postId][key] = true;
+    } else {
+      delete map[postId][key];
+    }
+    try {
+      localStorage.setItem(STORAGE_REACTED, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function getSupabaseConfig() {
+    const cfg = window.BLOG_CONFIG || {};
+    const url = String(cfg.supabaseUrl || "").trim().replace(/\/+$/, "");
+    const key = String(cfg.supabaseAnonKey || "").trim();
+    if (!url || !key) return null;
+    return { url, key };
+  }
+
+  async function supaFetch(path, options) {
+    const cfg = getSupabaseConfig();
+    if (!cfg) throw new Error("NOT_CONFIGURED");
+    const opts = options || {};
+    const headers = Object.assign(
+      {
+        apikey: cfg.key,
+        Authorization: "Bearer " + cfg.key,
+        "Content-Type": "application/json"
+      },
+      opts.headers || {}
+    );
+    const res = await fetch(cfg.url + path, Object.assign({}, opts, { headers }));
+    if (!res.ok) {
+      throw new Error("HTTP_" + res.status);
+    }
+    if (res.status === 204) return null;
+    return res.json();
+  }
+
+  function openNameModal(onSubmit) {
+    pendingCommentHandler = onSubmit;
+    readerNameInput.value = getSavedReaderName();
+    nameModalSubmit.disabled = false;
+    nameModalSubmit.textContent = "Đăng bình luận";
+    modalBackdrop.hidden = false;
+    setTimeout(() => readerNameInput.focus(), 20);
+  }
+
+  function closeNameModal() {
+    modalBackdrop.hidden = true;
+    pendingCommentHandler = null;
+  }
+
+  nameModalCancel.addEventListener("click", closeNameModal);
+  modalBackdrop.addEventListener("click", (e) => {
+    if (e.target === modalBackdrop) closeNameModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modalBackdrop.hidden) closeNameModal();
+  });
+
+  nameModalForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = readerNameInput.value.trim();
+    if (!name) {
+      readerNameInput.focus();
+      return;
+    }
+    if (!pendingCommentHandler) return;
+    setSavedReaderName(name);
+    nameModalSubmit.disabled = true;
+    nameModalSubmit.textContent = "Đang gửi...";
+    const handler = pendingCommentHandler;
+    try {
+      await handler(name);
+      closeNameModal();
+    } catch (_) {
+      nameModalSubmit.disabled = false;
+      nameModalSubmit.textContent = "Đăng bình luận";
+      showToast("Chưa gửi được bình luận. Bạn thử lại nhé.");
+    }
+  });
 
   function loadPosts() {
     return (window.DEFAULT_POSTS || [])
@@ -68,6 +230,18 @@
     const parts = isoDate.split("-");
     if (parts.length !== 3) return isoDate;
     return parts[2] + " tháng " + Number(parts[1]) + ", " + parts[0];
+  }
+
+  function formatCommentTime(isoString) {
+    if (!isoString) return "";
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return "";
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    const hour = String(d.getHours()).padStart(2, "0");
+    const minute = String(d.getMinutes()).padStart(2, "0");
+    return day + "/" + month + "/" + year + " lúc " + hour + ":" + minute;
   }
 
   function countWords(text) {
@@ -527,7 +701,7 @@
 
     if (!groupsHtml) {
       groupsHtml =
-        '<div class="empty-state">Chưa có bài viết nào trong lưu trữ.</div>';
+        '<div class="empty-state"><span class="empty-mark" aria-hidden="true">❧</span><span>Chưa có bài viết nào trong lưu trữ.</span></div>';
     }
 
     appEl.innerHTML =
@@ -552,6 +726,166 @@
     });
   }
 
+  function renderCommentsListHtml(comments) {
+    if (!comments.length) {
+      return '<p class="comment-empty">Chưa có bình luận nào. Bạn có thể là người mở lời đầu tiên.</p>';
+    }
+    return (
+      '<ul class="comments-list">' +
+      comments
+        .map(
+          (c) =>
+            '<li class="comment-item">' +
+            '<div class="comment-meta">' +
+            '<span class="comment-author">' +
+            escapeHtml(c.author_name) +
+            "</span>" +
+            '<span class="comment-date">' +
+            escapeHtml(formatCommentTime(c.created_at)) +
+            "</span>" +
+            "</div>" +
+            '<p class="comment-body">' +
+            escapeHtml(c.body) +
+            "</p>" +
+            "</li>"
+        )
+        .join("") +
+      "</ul>"
+    );
+  }
+
+  async function initInteractions(postId) {
+    const cfg = getSupabaseConfig();
+    const reactionsBar = document.getElementById("reactions-bar");
+    const commentsBox = document.getElementById("comments-list-wrap");
+    const commentsCount = document.getElementById("comments-count");
+    const commentForm = document.getElementById("comment-form");
+    const commentBodyInput = document.getElementById("comment-body-input");
+    const commentSubmitBtn = document.getElementById("comment-submit-btn");
+    const statusNote = document.getElementById("comment-config-note");
+
+    if (!reactionsBar || !commentsBox || !commentForm) return;
+
+    if (!cfg) {
+      statusNote.hidden = false;
+      commentBodyInput.disabled = true;
+      commentSubmitBtn.disabled = true;
+      reactionsBar.querySelectorAll(".reaction-btn").forEach((btn) => {
+        btn.disabled = true;
+      });
+      commentsCount.textContent = "Chưa kết nối";
+      commentsBox.innerHTML =
+        '<p class="comment-empty">Phần bình luận và tương tác sẽ hoạt động ngay khi kết nối Supabase trong <code>config.js</code>.</p>';
+      return;
+    }
+
+    // Tải lượt cảm xúc và bình luận song song
+    let reactionCounts = {};
+    let comments = [];
+
+    try {
+      const [rRows, cRows] = await Promise.all([
+        supaFetch(
+          "/rest/v1/post_reactions?post_id=eq." +
+            encodeURIComponent(postId) +
+            "&select=reaction,count"
+        ),
+        supaFetch(
+          "/rest/v1/post_comments?post_id=eq." +
+            encodeURIComponent(postId) +
+            "&select=id,author_name,body,created_at&order=created_at.asc"
+        )
+      ]);
+      if (Array.isArray(rRows)) {
+        rRows.forEach((row) => {
+          reactionCounts[row.reaction] = Number(row.count) || 0;
+        });
+      }
+      if (Array.isArray(cRows)) {
+        comments = cRows;
+      }
+    } catch (_) {
+      commentsCount.textContent = "Lỗi tải";
+      commentsBox.innerHTML =
+        '<p class="comment-empty">Chưa tải được bình luận lúc này. Bạn tải lại trang thử nhé.</p>';
+      return;
+    }
+
+    // Cập nhật số lượng cảm xúc
+    reactionsBar.querySelectorAll(".reaction-btn").forEach((btn) => {
+      const key = btn.dataset.reaction;
+      const countEl = btn.querySelector(".reaction-count");
+      countEl.textContent = String(reactionCounts[key] || 0);
+      btn.classList.toggle("active", hasReacted(postId, key));
+
+      btn.addEventListener("click", async () => {
+        const wasActive = hasReacted(postId, key);
+        const delta = wasActive ? -1 : 1;
+        btn.disabled = true;
+        try {
+          const updatedCount = await supaFetch("/rest/v1/rpc/toggle_reaction", {
+            method: "POST",
+            body: JSON.stringify({
+              p_post_id: postId,
+              p_reaction: key,
+              p_delta: delta
+            })
+          });
+          setReacted(postId, key, !wasActive);
+          btn.classList.toggle("active", !wasActive);
+          countEl.textContent = String(
+            typeof updatedCount === "number"
+              ? updatedCount
+              : Math.max(0, (reactionCounts[key] || 0) + delta)
+          );
+          reactionCounts[key] = Number(countEl.textContent) || 0;
+        } catch (_) {
+          showToast("Chưa ghi nhận được cảm xúc. Bạn thử lại nhé.");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    function refreshComments() {
+      commentsCount.textContent = comments.length + " bình luận";
+      commentsBox.innerHTML = renderCommentsListHtml(comments);
+    }
+
+    refreshComments();
+
+    commentForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const body = commentBodyInput.value.trim();
+      if (!body) {
+        commentBodyInput.focus();
+        showToast("Bạn viết vài chữ trước khi gửi nhé.");
+        return;
+      }
+
+      openNameModal(async (displayName) => {
+        const rows = await supaFetch("/rest/v1/post_comments", {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify({
+            post_id: postId,
+            author_name: displayName,
+            body
+          })
+        });
+        const created = Array.isArray(rows) && rows[0] ? rows[0] : {
+          author_name: displayName,
+          body,
+          created_at: new Date().toISOString()
+        };
+        comments.push(created);
+        commentBodyInput.value = "";
+        refreshComments();
+        showToast("Đã đăng bình luận của bạn.");
+      });
+    });
+  }
+
   function renderPost(postId) {
     const posts = sortPosts(loadPosts());
     const idx = posts.findIndex((p) => p.id === postId);
@@ -559,7 +893,7 @@
 
     if (idx === -1) {
       appEl.innerHTML =
-        '<div class="empty-state">Không tìm thấy bài viết này. <a href="#/">Quay lại danh sách bài viết</a>.</div>';
+        '<div class="empty-state"><span class="empty-mark" aria-hidden="true">❧</span><span>Không tìm thấy bài viết này. <a href="#/">Quay lại danh sách bài viết</a>.</span></div>';
       return;
     }
 
@@ -581,6 +915,21 @@
           : "") +
         "</figure>"
       : "";
+
+    const reactionButtonsHtml = REACTIONS.map(
+      (r) =>
+        '<button type="button" class="reaction-btn" data-reaction="' +
+        r.key +
+        '">' +
+        '<span class="reaction-icon" aria-hidden="true">' +
+        r.icon +
+        "</span>" +
+        "<span>" +
+        escapeHtml(r.label) +
+        "</span>" +
+        '<span class="reaction-count">0</span>' +
+        "</button>"
+    ).join("");
 
     let neighborsHtml = "";
     if (newerPost || olderPost) {
@@ -638,6 +987,10 @@
       renderRichText(post.content) +
       "</div>" +
       musicMarkup(post) +
+      '<div class="reactions-bar" id="reactions-bar" aria-label="Cảm xúc về bài viết">' +
+      '<span class="reactions-label">Đọc xong thấy:</span>' +
+      reactionButtonsHtml +
+      "</div>" +
       '<div class="article-actions">' +
       '<a href="#/" class="text-btn">Về danh sách bài viết</a>' +
       '<span class="section-count">' +
@@ -645,8 +998,25 @@
       "</span>" +
       "</div>" +
       "</article>" +
+      '<section class="comments-section" aria-label="Bình luận">' +
+      '<div class="comments-head">' +
+      '<h2 class="comments-title">Để lại vài dòng</h2>' +
+      '<span class="section-count" id="comments-count">Đang tải...</span>' +
+      "</div>" +
+      '<p class="comment-status" id="comment-config-note" hidden>Đang chờ kết nối Supabase (điền <code>supabaseUrl</code> và <code>supabaseAnonKey</code> trong <code>config.js</code>).</p>' +
+      '<div id="comments-list-wrap"><p class="comment-empty">Đang tải bình luận...</p></div>' +
+      '<form class="comment-form" id="comment-form">' +
+      '<textarea id="comment-body-input" class="comment-textarea" maxlength="1000" placeholder="Bạn nghĩ gì sau khi đọc trang này?"></textarea>' +
+      '<div class="comment-form-foot">' +
+      '<p class="comment-notice">Khi bấm gửi, bạn sẽ nhập tên muốn hiển thị.</p>' +
+      '<button type="submit" class="btn-primary" id="comment-submit-btn">Gửi bình luận</button>' +
+      "</div>" +
+      "</form>" +
+      "</section>" +
       neighborsHtml +
       "</div>";
+
+    initInteractions(post.id);
   }
 
   function renderAbout() {

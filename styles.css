@@ -1288,6 +1288,282 @@ button {
   z-index: 100;
 }
 
+/* Hàng nút cảm xúc (reactions) dưới bài viết */
+.reactions-bar {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.reactions-label {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  margin-right: 4px;
+}
+
+.reaction-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background-color: var(--bg);
+  color: var(--ink-muted);
+  font-size: 0.83rem;
+  padding: 5px 13px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.reaction-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.reaction-btn.active {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.reaction-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.reaction-icon {
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+.reaction-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.reaction-btn.active .reaction-count {
+  color: var(--accent);
+}
+
+/* Khu bình luận dưới bài viết */
+.comments-section {
+  margin-top: 30px;
+  padding: 28px 32px;
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+}
+
+.comments-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.comments-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.comments-list {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+}
+
+.comment-item {
+  padding: 15px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.comment-item:first-child {
+  border-top: 1px dashed var(--line);
+}
+
+.comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.comment-author {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.comment-date {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.comment-body {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  line-height: 1.72;
+  color: var(--ink);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.comment-empty {
+  margin: 0 0 20px;
+  padding: 16px 0;
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--ink-muted);
+}
+
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.comment-textarea {
+  width: 100%;
+  min-height: 92px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  line-height: 1.7;
+  padding: 12px 14px;
+  resize: vertical;
+  transition: border-color 0.15s ease;
+}
+
+.comment-textarea::placeholder {
+  color: var(--ink-soft);
+}
+
+.comment-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.comment-form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.comment-notice {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.comment-status {
+  margin: 0 0 16px;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  background-color: var(--bg);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-xs);
+  padding: 10px 14px;
+}
+
+/* Hộp thoại pop-up nhập tên hiển thị */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(47, 39, 32, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 120;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.name-modal {
+  position: relative;
+  width: min(420px, 100%);
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  padding: 28px 26px 24px;
+}
+
+.name-modal::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 26px;
+  right: 26px;
+  height: 3px;
+  background-color: var(--accent);
+}
+
+.name-modal h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.name-modal p {
+  margin: 0 0 16px;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.name-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.name-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+@media (max-width: 580px) {
+  .comments-section {
+    padding: 22px 18px;
+  }
+
+  .name-modal {
+    padding: 24px 20px 20px;
+  }
+}
+
 /* Tập trung bàn phím rõ ràng */
 a:focus-visible,
 button:focus-visible,
