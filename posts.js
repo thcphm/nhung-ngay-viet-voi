@@ -10,7 +10,7 @@ window.DEFAULT_SETTINGS = {
   owner: "Lưu giữ những điều bé nhỏ, bằng con chữ.",
   signature: "N.S (Nostalgic Soul)",
   about:
-    "Chào bạn,\n\nCảm ơn bạn đã ghé thăm góc nhỏ này.\n\nNơi đây, tôi viết về những điều mình yêu: có thể là một bài thơ, một đoạn văn, một suy nghĩ thoáng qua, hay đơn giản chỉ là những cảm xúc rất đỗi bình thường trong cuộc sống.\n\nHy vọng bạn sẽ tìm thấy chút đồng điệu trong những trang viết này."
+    "Chào bạn,\n\nCảm ơn bạn đã ghé thăm góc nhỏ này.\n\nNơi đây, tôi viết về những điều mình yêu: có thể là một bài thơ, một đoạn văn, một suy nghĩ thoáng qua, hay đơn giản chỉ là những cảm xúc rất đỗi bình thường trong cuộc sống.\n\nN.S (Nostalgic Soul) là bản thể thơ văn nơi tôi gửi gắm những dòng này. Mỗi trang viết đều lấy chất liệu từ đời sống thật, rồi được phóng tác thêm đôi chút cho trọn vẹn cảm xúc.\n\nHy vọng bạn sẽ tìm thấy chút đồng điệu trong những trang viết này."
 };
 
 window.DEFAULT_TOPICS = ["Thơ", "Tản văn", "Ghi chép"];
